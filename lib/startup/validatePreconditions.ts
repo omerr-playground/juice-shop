@@ -115,8 +115,15 @@ export const checkIfPortIsAvailable = async (port: number | string) => {
 
 export const checkIfRequiredFileExists = async (pathRelativeToProjectRoot: string) => {
   const fileName = pathRelativeToProjectRoot.substr(pathRelativeToProjectRoot.lastIndexOf('/') + 1)
+  const projectRoot = path.resolve('.')
+  const absolutePath = path.resolve(projectRoot, pathRelativeToProjectRoot)
 
-  return await access(path.resolve(pathRelativeToProjectRoot)).then(() => {
+  if (pathRelativeToProjectRoot.includes('\0') || !absolutePath.startsWith(projectRoot + path.sep)) {
+    logger.warn(`Required file ${colors.bold(fileName)} is missing (${colors.red('NOT OK')})`)
+    return false
+  }
+
+  return await access(absolutePath).then(() => {
     logger.info(`Required file ${colors.bold(fileName)} is present (${colors.green('OK')})`)
     return true
   }).catch(() => {
